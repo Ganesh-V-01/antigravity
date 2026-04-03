@@ -86,6 +86,7 @@ export async function handleBatchUploadJson(request: Request, env: Env): Promise
   let batchesCreated = 0;
   let errors: string[] = [];
   const createdBatchIds: string[] = [];
+  const newUsers: { email: string; password: string }[] = [];
 
   for (const post of batchData.posts) {
     if (!post.title || !post.releaseDate || !post.instagram || !Array.isArray(post.prompts)) {
@@ -142,6 +143,7 @@ export async function handleBatchUploadJson(request: Request, env: Env): Promise
         await putUser(env.AUTH, user);
         usersCreated++;
         userId = user.id;
+        newUsers.push({ email: user.email, password });
       }
 
       // Find max order for this batch
@@ -173,6 +175,7 @@ export async function handleBatchUploadJson(request: Request, env: Env): Promise
     usersSkipped,
     promptsCreated,
     errors: errors.length > 0 ? errors : undefined,
+    newUsers: newUsers.length > 0 ? newUsers : undefined,
     message: `Done! Created ${batchesCreated} batch(es), ${usersCreated} new user(s), ${promptsCreated} prompt(s). ${usersSkipped} users already existed.`,
   }, 201);
 }

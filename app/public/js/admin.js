@@ -76,7 +76,14 @@ async function init() {
 
     try {
       const res = await api('/api/batch/upload-json', { method: 'POST', body: formData });
-      jsonStatus.textContent = res.message;
+      let msg = res.message;
+      if (res.newUsers && res.newUsers.length > 0) {
+        msg += '\n\nNew user credentials:\n';
+        res.newUsers.forEach(function(u) {
+          msg += '\n' + u.email + ' / ' + u.password;
+        });
+      }
+      jsonStatus.innerHTML = '<pre style="white-space:pre-wrap;font-size:12px;margin-top:8px;max-height:300px;overflow-y:auto">' + escapeHtml(msg) + '</pre>';
       jsonStatus.className = 'status success';
       jsonStatus.hidden = false;
       jsonForm.reset();
