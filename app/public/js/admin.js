@@ -55,6 +55,42 @@ async function init() {
 
   document.getElementById('addUserBtn').addEventListener('click', showAddUserModal);
 
+  const jsonForm = document.getElementById('jsonBatchForm');
+  const jsonStatus = document.getElementById('jsonBatchStatus');
+  const jsonSubmit = document.getElementById('jsonBatchSubmit');
+  jsonForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fileInput = document.getElementById('jsonFile');
+    if (!fileInput.files[0]) {
+      jsonStatus.textContent = 'Please select a JSON file.';
+      jsonStatus.className = 'status error';
+      jsonStatus.hidden = false;
+      return;
+    }
+    jsonSubmit.disabled = true;
+    jsonSubmit.textContent = 'Processing...';
+    jsonStatus.hidden = true;
+
+    const formData = new FormData();
+    formData.append('jsonFile', fileInput.files[0]);
+
+    try {
+      const res = await api('/api/batch/upload-json', { method: 'POST', body: formData });
+      jsonStatus.textContent = res.message;
+      jsonStatus.className = 'status success';
+      jsonStatus.hidden = false;
+      jsonForm.reset();
+      await Promise.all([loadUsers(), loadBatches()]);
+    } catch (err) {
+      jsonStatus.textContent = err.message || 'Upload failed';
+      jsonStatus.className = 'status error';
+      jsonStatus.hidden = false;
+    } finally {
+      jsonSubmit.disabled = false;
+      jsonSubmit.textContent = 'Upload JSON Batch';
+    }
+  });
+
   await Promise.all([loadUsers(), loadBatches()]);
 }
 

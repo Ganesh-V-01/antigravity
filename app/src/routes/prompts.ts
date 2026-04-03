@@ -49,6 +49,7 @@ export async function handlePromptsList(request: Request, env: Env): Promise<Res
         clipsUploaded,
         status: upload?.status ?? 'pending',
         checklist: upload?.checklist ?? { reviewedPrompt: false, createdOnSora: false, uploadedClips: false },
+        instagram: prompt.instagram || null,
         finalVideoUrl: upload?.finalVideoKey
           ? `/api/download/${encodeURIComponent(upload.finalVideoKey)}`
           : null,

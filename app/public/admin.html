@@ -51,6 +51,21 @@
       </section>
 
       <section class="card">
+        <h2 class="card-title">Upload JSON Batch (Auto-create users + assign prompts)</h2>
+        <p class="text-muted" style="margin-bottom:12px;font-size:13px;">
+          Upload a single JSON file to create users, assign prompts, set captions, and schedule release — all at once.
+        </p>
+        <form id="jsonBatchForm" class="form">
+          <div class="field">
+            <label for="jsonFile">Batch JSON File</label>
+            <input type="file" id="jsonFile" name="jsonFile" accept=".json" required>
+          </div>
+          <div id="jsonBatchStatus" class="status" hidden></div>
+          <button type="submit" id="jsonBatchSubmit" class="btn btn-primary" style="background:#7c3aed;border-color:#7c3aed;">Upload JSON Batch</button>
+        </form>
+      </section>
+
+      <section class="card">
         <h2 class="card-title">Users <span id="userCount" class="text-muted"></span></h2>
         <div id="userList"><p class="text-muted">Loading...</p></div>
         <button id="addUserBtn" class="btn btn-secondary" style="margin-top:12px">+ Add User</button>

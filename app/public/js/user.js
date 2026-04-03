@@ -61,7 +61,11 @@ function buildPromptCard(prompt) {
 
   let downloadSection = '';
   if (done) {
+    const igCaption = prompt.instagram?.caption ? escapeHtml(prompt.instagram.caption) : '';
+    const igHandle = prompt.instagram?.handle ? escapeHtml(prompt.instagram.handle) : '';
     downloadSection = `
+      ${igCaption ? `<div class="ig-caption-box"><div class="ig-caption-header">📋 Instagram Caption</div><div class="ig-caption-text" id="ig-caption-${prompt.id}">${igCaption}</div><button class="btn-copy-ig" onclick="copyIgCaption('${prompt.id}')">Copy Caption</button></div>` : ''}
+      ${igHandle ? `<div class="ig-handle-display">Post as: ${igHandle}</div>` : ''}
       <a href="/api/download/by-prompt?promptId=${encodeURIComponent(prompt.id)}"
          class="btn-download"
          download
@@ -206,6 +210,36 @@ window.toggleChecklist = async function(promptId, item, el) {
       const box = el.querySelector('.checklist-box');
       if (box) box.textContent = currentChecked ? '✓' : '';
     }
+  }
+};
+
+window.copyIgCaption = async function(promptId) {
+  const el = document.getElementById('ig-caption-' + promptId);
+  if (!el) return;
+  const caption = el.textContent || '';
+
+  try {
+    await navigator.clipboard.writeText(caption);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = caption;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+
+  // Show copied feedback
+  const btn = document.querySelector(`#ig-caption-${promptId}`)?.parentElement?.querySelector('.btn-copy-ig');
+  if (btn) {
+    const original = btn.textContent;
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.classList.remove('copied');
+    }, 2000);
   }
 };
 

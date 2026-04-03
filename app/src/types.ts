@@ -30,6 +30,10 @@ export interface Prompt {
   text: string;
   imageKey: string | null;
   order: number;
+  instagram?: {
+    caption: string;
+    handle: string;
+  };
 }
 
 export interface Upload {

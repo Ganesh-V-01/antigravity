@@ -22,7 +22,8 @@
       "Bash(curl -s -X POST http://127.0.0.1:8788/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@antigravity.local\",\"password\":\"changeme123\"}' -c /tmp/admin_p3.txt)",
       "Bash(curl -s -X POST http://127.0.0.1:8788/api/batch -b /tmp/admin_p3.txt -F \"name=Day 1 — Viral Trend\" -F \"promptFile=@/tmp/batch_p3.json\" -F \"clipCount=2\" -F \"releaseDate=2026-04-02\")",
       "Bash(curl -s \"https://antigravity.gv92924.workers.dev/admin.html\")",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(taskkill //F //IM wrangler.exe)"
     ]
   },
   "hooks": {
