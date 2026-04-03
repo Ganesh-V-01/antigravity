@@ -156,6 +156,7 @@ function renderUsers() {
       '<span class="badge badge-' + u.role + '">' + u.role + '</span></div>' +
       '<div class="user-meta">' + new Date(u.createdAt).toLocaleDateString() + '</div>' +
       (u.role !== 'admin' ? '<button class="btn-icon" onclick="removeUser(\'' + u.id + '\', \'' + escapeHtml(u.email) + '\')" title="Remove">X</button>' : '') +
+      '<button class="btn-icon btn-reset" onclick="resetPassword(\'' + u.id + '\', \'' + escapeHtml(u.email) + '\')" title="Reset Password">R</button>' +
       '</div>';
   }).join('');
 }
@@ -201,6 +202,17 @@ function showAddUserModal() {
 window.removeUser = function(id, email) {
   if (!confirm('Remove user ' + email + '?')) return;
   deleteUser(id).then(function() { loadUsers(); }).catch(function(err) { alert('Error: ' + err.message); });
+};
+
+window.resetPassword = function(id, email) {
+  if (!confirm('Reset password for ' + email + '?\n\nTheir current password will stop working.')) return;
+  resetUserPassword(id).then(function(res) {
+    var creds = email + ' / ' + res.password;
+    if (confirm('Password reset!\n\nCredentials:\n' + creds + '\n\nCopy to clipboard?')) {
+      try { navigator.clipboard.writeText(creds); } catch {}
+    }
+    loadUsers();
+  }).catch(function(err) { alert('Error: ' + err.message); });
 };
 
 window.removeBatch = function(id, name) {

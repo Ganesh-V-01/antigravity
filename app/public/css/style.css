@@ -287,6 +287,8 @@ input:focus {
 }
 .btn-icon:hover { color: var(--danger); border-color: var(--danger); }
 .btn-icon.btn-danger:hover { color: var(--danger); border-color: var(--danger); }
+.btn-icon.btn-reset { color: #a78bfa; }
+.btn-icon.btn-reset:hover { color: #7c3aed; border-color: #7c3aed; }
 
 /* User dashboard */
 .prompt-header {

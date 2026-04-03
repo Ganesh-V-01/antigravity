@@ -20,7 +20,8 @@ async function loadPrompts() {
   const countEl = document.getElementById('promptCount');
 
   try {
-    const res = await getPrompts();
+    const localDate = new Date().toISOString().split('T')[0];
+    const res = await getPrompts(localDate);
     prompts = res.prompts || [];
     if (loading) loading.remove();
 

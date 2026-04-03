@@ -1,6 +1,6 @@
 import type { Env } from '../types';
 import { requireAdmin, json } from '../lib/auth';
-import { putUser, getUserByEmail, listUsers } from '../lib/kv';
+import { putUser, getUserByEmail, getUserById, listUsers } from '../lib/kv';
 
 function genId(): string {
   const arr = new Uint8Array(16);
@@ -13,6 +13,12 @@ async function hashPassword(password: string): Promise<string> {
   const data = encoder.encode(password + 'antigravity-salt-v1');
   const hash = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function generatePassword(): Promise<string> {
+  const arr = new Uint8Array(4);
+  crypto.getRandomValues(arr);
+  return 'changeme_' + Array.from(arr, b => b.toString(16).padStart(2, '0')).join('').slice(0, 8);
 }
 
 export async function handleUserList(request: Request, env: Env): Promise<Response> {
@@ -115,4 +121,25 @@ export async function handleUserDelete(request: Request, env: Env, params: { id:
   await env.AUTH.delete(`email:${user.email.toLowerCase()}`);
 
   return json({ success: true, deletedUserId: params.id });
+}
+
+export async function handleUserResetPassword(request: Request, env: Env, params: { id: string }): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+
+  if (request.method !== 'POST') {
+    return json({ error: 'Method Not Allowed' }, 405);
+  }
+
+  const user = await getUserById(env.AUTH, params.id);
+  if (!user) {
+    return json({ error: 'User not found' }, 404);
+  }
+
+  const newPassword = await generatePassword();
+  const passwordHash = await hashPassword(newPassword);
+  user.passwordHash = passwordHash;
+  await putUser(env.AUTH, user);
+
+  return json({ email: user.email, password: newPassword });
 }

@@ -52,9 +52,10 @@ async function getBatch(id) { return api(`/api/batch/${id}`); }
 async function getUsers() { return api('/api/users'); }
 async function createUser(data) { return api('/api/users', { method: 'POST', body: JSON.stringify(data) }); }
 async function deleteUser(id) { return api(`/api/users/${id}`, { method: 'DELETE' }); }
+async function resetUserPassword(id) { return api(`/api/users/${id}/reset-password`, { method: 'POST' }); }
 
 // Prompts
-async function getPrompts() { return api('/api/prompts'); }
+async function getPrompts(today) { return api('/api/prompts' + (today ? '?today=' + today : '')); }
 async function getPrompt(id) { return api(`/api/prompts/${id}`); }
 
 // Upload

@@ -1,7 +1,6 @@
 import type { Env } from '../types';
 import { requireAdmin, json } from '../lib/auth';
 import { putBatch, putPrompt, getUserByEmail, putUser, listBatches } from '../lib/kv';
-import { uploadToR2, buildR2Key } from '../lib/r2';
 
 function genId(): string {
   const arr = new Uint8Array(16);
@@ -117,6 +116,14 @@ export async function handleBatchUploadJson(request: Request, env: Env): Promise
     batchesCreated++;
     createdBatchIds.push(batchId);
 
+    // Pre-calculate max order for this batch BEFORE creating prompts
+    const { listPromptsByBatch } = await import('../lib/kv');
+    const existingPrompts = await listPromptsByBatch(env.DATA, batchId);
+    let nextOrder = existingPrompts.reduce((m, p) => Math.max(m, p.order), 0) + 1;
+
+    // Deduplicate users within this post to avoid creating same user multiple times
+    const seenUsers = new Map<string, { userId: string; password?: string }>();
+
     // Process each prompt
     for (const p of post.prompts) {
       if (!p.user || !p.text) {
@@ -124,32 +131,36 @@ export async function handleBatchUploadJson(request: Request, env: Env): Promise
         continue;
       }
 
-      // Auto-create user if not exists
+      // Auto-create user if not exists (deduplicated within this post)
       let userId: string;
-      const existingUser = await getUserByEmail(env.AUTH, p.user.toLowerCase().trim());
-      if (existingUser) {
+      const emailKey = p.user.toLowerCase().trim();
+      if (seenUsers.has(emailKey)) {
+        const cached = seenUsers.get(emailKey)!;
+        userId = cached.userId;
         usersSkipped++;
-        userId = existingUser.id;
       } else {
-        const password = `changeme_${genId().slice(0, 8)}`;
-        const passwordHash = await hashPassword(password);
-        const user = {
-          id: genId(),
-          email: p.user.toLowerCase().trim(),
-          passwordHash,
-          role: 'user' as const,
-          createdAt: new Date().toISOString(),
-        };
-        await putUser(env.AUTH, user);
-        usersCreated++;
-        userId = user.id;
-        newUsers.push({ email: user.email, password });
+        const existingUser = await getUserByEmail(env.AUTH, emailKey);
+        if (existingUser) {
+          usersSkipped++;
+          userId = existingUser.id;
+          seenUsers.set(emailKey, { userId });
+        } else {
+          const password = `changeme_${genId().slice(0, 8)}`;
+          const passwordHash = await hashPassword(password);
+          const user = {
+            id: genId(),
+            email: emailKey,
+            passwordHash,
+            role: 'user' as const,
+            createdAt: new Date().toISOString(),
+          };
+          await putUser(env.AUTH, user);
+          usersCreated++;
+          userId = user.id;
+          newUsers.push({ email: user.email, password });
+          seenUsers.set(emailKey, { userId, password });
+        }
       }
-
-      // Find max order for this batch
-      const { listPromptsByBatch } = await import('../lib/kv');
-      const existingPrompts = await listPromptsByBatch(env.DATA, batchId);
-      const maxOrder = existingPrompts.reduce((m, p) => Math.max(m, p.order), 0);
 
       const prompt = {
         id: genId(),
@@ -157,7 +168,7 @@ export async function handleBatchUploadJson(request: Request, env: Env): Promise
         userId,
         text: p.text,
         imageKey: null as string | null,
-        order: maxOrder + 1,
+        order: nextOrder++,
         instagram: {
           caption: post.instagram.caption,
           handle: p.instagram || post.instagram.handle,

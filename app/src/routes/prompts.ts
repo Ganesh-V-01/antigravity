@@ -13,8 +13,10 @@ export async function handlePromptsList(request: Request, env: Env): Promise<Res
     ? [(await getBatch(env.DATA, batchId))].filter(Boolean)
     : await listBatches(env.DATA);
 
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString().split('T')[0];
+  // Use client's local date if provided, otherwise UTC
+  const clientDate = url.searchParams.get('today');
+  const today = clientDate
+    || new Date().toISOString().split('T')[0];
 
   const activeBatches = batches.filter(b => b && b.releaseDate <= today);
 

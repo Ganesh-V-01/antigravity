@@ -2,7 +2,7 @@ import type { Env } from './types';
 import { handleLogin, handleLogout, handleMe, handleAdminSeed } from './routes/auth';
 import { handleBatchList, handleBatchCreate, handleBatchGet, handleBatchDelete } from './routes/batch';
 import { handleBatchUploadJson } from './routes/batch-json';
-import { handleUserList, handleUserCreate, handleUserDelete } from './routes/users';
+import { handleUserList, handleUserCreate, handleUserDelete, handleUserResetPassword } from './routes/users';
 import { handlePromptsList, handlePromptGet } from './routes/prompts';
 import { handleUploadClip, handleUploadStatus, handleChecklistUpdate } from './routes/upload';
 import { handleAssemblyTrigger, handleAssemblyStatus } from './routes/assembly-worker';
@@ -79,6 +79,7 @@ export default {
         ['GET', '/api/batch/:id', (r, e, p) => handleBatchGet(r, e, { id: p.id })],
         ['DELETE', '/api/batch/:id', (r, e, p) => handleBatchDelete(r, e, { id: p.id })],
         ['DELETE', '/api/users/:id', (r, e, p) => handleUserDelete(r, e, { id: p.id })],
+        ['POST', '/api/users/:id/reset-password', (r, e, p) => handleUserResetPassword(r, e, { id: p.id })],
         ['GET', '/api/prompts/:id', (r, e, p) => handlePromptGet(r, e, { id: p.id })],
         ['GET', '/api/media/:key(*)', (r, e, p) => handleMedia(r, e, { key: p.key })],
         ['GET', '/api/download/:key(*)', (r, e, p) => handleDownload(r, e, { key: p.key })],
