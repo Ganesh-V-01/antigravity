@@ -1,0 +1,14 @@
+node_modules/
+.wrangler/
+dist/
+.env
+*.zip
+DistressDetector/
+NetworkMonitor/
+calculator/
+promptvalut/
+sora-dl/
+TechnoFusionApp/
+TechnoFusionClub/
+SEO TOOLS/
+rn_init.log

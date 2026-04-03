@@ -1,0 +1,21 @@
+name = "antigravity"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+assets = { directory = "./public" }
+
+[vars]
+ENV = "development"
+
+[[kv_namespaces]]
+binding = "AUTH"
+id = "f019ee0d49e647308fac80fa23f215cf"
+preview_id = "f019ee0d49e647308fac80fa23f215cf"
+
+[[kv_namespaces]]
+binding = "DATA"
+id = "df88847e941543e8a013130d0af1cdb0"
+preview_id = "df88847e941543e8a013130d0af1cdb0"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "antigravity-media"

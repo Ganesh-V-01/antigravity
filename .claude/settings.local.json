@@ -1,0 +1,76 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh repo:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(node -e \"const d=JSON.parse\\(require\\(''fs''\\).readFileSync\\(''d:/Antigravity/.claude/settings.local.json''\\)\\); const hooks=d.hooks; console.log\\(''Permissions:'', d.permissions.allow.length\\); console.log\\(''PreToolUse hooks:'', hooks.PreToolUse.length\\); console.log\\(''PostToolUse hooks:'', hooks.PostToolUse.length\\); console.log\\(''PostToolUseFailure hooks:'', hooks.PostToolUseFailure.length\\); console.log\\(''JSON valid''\\)\")",
+      "Bash(npm install:*)",
+      "Bash(taskkill //F //IM node.exe)",
+      "WebFetch(domain:savesora.com)",
+      "WebFetch(domain:soravdl.com)",
+      "Bash(timeout 8 node server.js)",
+      "Bash(echo \"EXIT_CODE=$?\")",
+      "Bash(timeout 5 node server.js)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(taskkill //F //PID 19908)",
+      "Bash(taskkill /F /IM node.exe)",
+      "Bash(taskkill /F /IM wrangler.exe)",
+      "Bash(npx wrangler:*)",
+      "Bash(curl -s http://127.0.0.1:8788/api/health)",
+      "Bash(curl -s -X POST http://127.0.0.1:8788/api/auth/admin-seed -H \"X-Admin-Secret: antigravity-admin-seed\")",
+      "Bash(curl -s -X POST http://127.0.0.1:8788/api/auth/login -H \"Content-Type: application/json\" -d '{\"email\":\"admin@antigravity.local\",\"password\":\"changeme123\"}' -c /tmp/admin_p3.txt)",
+      "Bash(curl -s -X POST http://127.0.0.1:8788/api/batch -b /tmp/admin_p3.txt -F \"name=Day 1 — Viral Trend\" -F \"promptFile=@/tmp/batch_p3.json\" -F \"clipCount=2\" -F \"releaseDate=2026-04-02\")",
+      "Bash(curl -s \"https://antigravity.gv92924.workers.dev/admin.html\")",
+      "Bash(npm run:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Check if .gsd/SPEC.md exists and contains 'Status: FINALIZED'. If it exists and does NOT contain 'FINALIZED', AND the file being written is NOT inside the .gsd/ directory, warn the user: '⚠️ SPEC.md is not yet FINALIZED. Per PROJECT_RULES.md, no code should be written until SPEC.md is FINALIZED. Please finalize SPEC.md first or proceed with awareness of this constraint.' If SPEC.md is FINALIZED or the write is to .gsd/ itself, say nothing.",
+            "if": "Write|Edit"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Extract the 'command' field from the JSON input. If the command contains 'git commit' (case-insensitive), warn the user: '⚠️ GSD reminder: Per PROJECT_RULES.md, verify with empirical evidence (curl output, test results, screenshot, etc.) before committing. Have you captured verification proof?' Say nothing otherwise.",
+            "if": "Bash"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "A file was just written or edited successfully. Remind: '💾 GSD: Remember to update .gsd/STATE.md with what was completed, blockers, and next steps.'",
+            "if": "Write|Edit"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Write|Edit|Bash",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "A tool just failed. If this is the 3rd consecutive failure in this session, warn: '⚠️ GSD 3-STRIKE RULE: Per PROJECT_RULES.md, after 3 consecutive failures → save state to .gsd/STATE.md and recommend a fresh session.' Otherwise briefly note: '⚠️ Tool failed — if this becomes the 3rd consecutive failure, check .gsd/STATE.md per GSD rules.'",
+            "if": "Write|Edit|Bash"
+          }
+        ]
+      }
+    ]
+  }
+}

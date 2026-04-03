@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Antigravity — Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <h1 class="topbar-title">Antigravity Admin</h1>
+      <button id="logoutBtn" class="btn btn-ghost">Logout</button>
+    </header>
+
+    <main class="main">
+      <section class="card">
+        <div id="overviewStats" class="stats-row" style="display:none"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Upload Prompt Batch</h2>
+        <form id="batchForm" class="form">
+          <div class="field">
+            <label for="batchName">Batch Name</label>
+            <input type="text" id="batchName" name="batchName" placeholder="Day 1 — Viral Trend" required>
+          </div>
+          <div class="field">
+            <label for="promptFile">Prompt File (.json, .txt, .md)</label>
+            <input type="file" id="promptFile" name="promptFile" accept=".json,.txt,.md" required>
+          </div>
+          <div class="field">
+            <label for="audioFile">Audio File (optional)</label>
+            <input type="file" id="audioFile" name="audioFile" accept="audio/*">
+          </div>
+          <div class="field">
+            <label for="imageFiles">Reference Images (optional)</label>
+            <input type="file" id="imageFiles" name="imageFiles" accept="image/*" multiple>
+          </div>
+          <div class="field">
+            <label for="clipCount">Clips Per User</label>
+            <input type="number" id="clipCount" name="clipCount" value="2" min="1" max="10" required>
+          </div>
+          <div class="field">
+            <label for="releaseDate">Release Date</label>
+            <input type="date" id="releaseDate" name="releaseDate" required>
+          </div>
+          <div id="batchStatus" class="status" hidden></div>
+          <button type="submit" id="batchSubmit" class="btn btn-primary">Create Batch</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Users <span id="userCount" class="text-muted"></span></h2>
+        <div id="userList"><p class="text-muted">Loading...</p></div>
+        <button id="addUserBtn" class="btn btn-secondary" style="margin-top:12px">+ Add User</button>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Batches <span id="batchCount" class="text-muted"></span></h2>
+        <div id="batchList"><p class="text-muted">Loading...</p></div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Antigravity</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <h1 class="topbar-title">Antigravity</h1>
+      <button id="logoutBtn" class="btn btn-ghost">Logout</button>
+    </header>
+
+    <main class="main">
+      <section class="card">
+        <div class="card-title-row">
+          <h2 class="card-title">Today's Prompts</h2>
+          <span id="promptCount" class="text-muted"></span>
+        </div>
+        <div id="promptsContainer">
+          <p class="text-muted" id="loadingText">Loading prompts...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/user.js"></script>
+</body>
+</html>
