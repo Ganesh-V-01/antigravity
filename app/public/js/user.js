@@ -39,6 +39,7 @@ async function loadPrompts() {
     prompts.forEach(p => {
       setupCopyButton(p.id, p.text);
       setupUploadArea(p);
+      setupChecklist(p);
     });
 
   } catch (err) {
@@ -89,6 +90,25 @@ function buildPromptCard(prompt) {
 
       ${prompt.imageUrl ? `<img src="${prompt.imageUrl}" alt="Reference" class="ref-image" loading="lazy">` : ''}
 
+      <div class="checklist-section" id="checklist-${prompt.id}">
+        <div class="checklist-item ${prompt.checklist.reviewedPrompt ? 'checked' : ''}" onclick="toggleChecklist('${prompt.id}', 'reviewedPrompt', this)">
+          <span class="checklist-box">${prompt.checklist.reviewedPrompt ? '✓' : ''}</span>
+          <span>Reviewed prompt</span>
+        </div>
+        <div class="checklist-item ${prompt.checklist.createdOnSora ? 'checked' : ''}" onclick="toggleChecklist('${prompt.id}', 'createdOnSora', this)">
+          <span class="checklist-box">${prompt.checklist.createdOnSora ? '✓' : ''}</span>
+          <span>Created video on SORA</span>
+        </div>
+        <div class="checklist-item ${prompt.checklist.uploadedClips || prompt.status === 'done' ? 'checked' : ''} ${prompt.status === 'done' ? 'locked' : ''}" onclick="${prompt.status === 'done' ? '' : `toggleChecklist('${prompt.id}', 'uploadedClips', this)`}">
+          <span class="checklist-box">${prompt.checklist.uploadedClips || prompt.status === 'done' ? '✓' : ''}</span>
+          <span>Uploaded clips ${prompt.status === 'done' ? '(auto)' : ''}</span>
+        </div>
+        <div class="checklist-item checked locked">
+          <span class="checklist-box">✓</span>
+          <span>Final video ${prompt.status === 'done' ? 'ready' : 'pending assembly'}</span>
+        </div>
+      </div>
+
       <div class="prompt-actions">
         <button class="btn-copy" id="copy-${prompt.id}" onclick="copyPrompt('${prompt.id}')">Copy Prompt</button>
         ${prompt.audioUrl ? `<a href="${prompt.audioUrl}" class="btn-ref" target="_blank" rel="noopener">♪ Audio Ref</a>` : ''}
@@ -138,6 +158,56 @@ function buildClipSlots(prompt) {
 function setupCopyButton(id, text) {
   // Already handled by inline onclick
 }
+
+function setupChecklist(prompt) {
+  // Auto-check "reviewedPrompt" if clips are already uploaded
+  const upload = prompt;
+  if ((upload.clipsUploaded > 0 || upload.status === 'done') && !prompt.checklist.reviewedPrompt) {
+    toggleChecklistSilent(prompt.id, 'reviewedPrompt', true);
+  }
+  if ((upload.clipsUploaded > 0 || upload.status === 'done') && !prompt.checklist.createdOnSora) {
+    toggleChecklistSilent(prompt.id, 'createdOnSora', true);
+  }
+  if (upload.status === 'done' && !prompt.checklist.uploadedClips) {
+    toggleChecklistSilent(prompt.id, 'uploadedClips', true);
+  }
+}
+
+async function toggleChecklistSilent(promptId, item, checked) {
+  try {
+    await updateChecklist(promptId, item, checked);
+    // Update local state
+    const p = prompts.find(p => p && p.id === promptId);
+    if (p && p.checklist) p.checklist[item] = checked;
+  } catch { /* silent fail for auto-check */ }
+}
+
+window.toggleChecklist = async function(promptId, item, el) {
+  if (el && el.classList.contains('locked')) return;
+  const currentChecked = el ? el.classList.contains('checked') : false;
+  const newChecked = !currentChecked;
+
+  // Optimistic UI update
+  if (el) {
+    el.classList.toggle('checked', newChecked);
+    const box = el.querySelector('.checklist-box');
+    if (box) box.textContent = newChecked ? '✓' : '';
+  }
+
+  try {
+    const res = await updateChecklist(promptId, item, newChecked);
+    // Sync with server response
+    const p = prompts.find(p => p && p.id === promptId);
+    if (p && p.checklist) p.checklist = res.checklist;
+  } catch (err) {
+    // Revert on error
+    if (el) {
+      el.classList.toggle('checked', currentChecked);
+      const box = el.querySelector('.checklist-box');
+      if (box) box.textContent = currentChecked ? '✓' : '';
+    }
+  }
+};
 
 window.copyPrompt = async function(id) {
   const textEl = document.getElementById('text-' + id);

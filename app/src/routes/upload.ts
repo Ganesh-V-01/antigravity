@@ -97,6 +97,7 @@ export async function handleUploadClip(request: Request, env: Env): Promise<Resp
       clips: [],
       finalVideoKey: null,
       status: 'pending',
+      checklist: { reviewedPrompt: false, createdOnSora: false, uploadedClips: false },
       createdAt: new Date().toISOString(),
     };
   }
@@ -144,6 +145,51 @@ async function assembleInBackground(env: Env, promptId: string, userId: string):
     assembleVideo(env, promptId, userId),
     new Promise<void>(resolve => setTimeout(resolve, timeoutMs)),
   ]);
+}
+
+export async function handleChecklistUpdate(request: Request, env: Env): Promise<Response> {
+  const auth = await requireAuth(request, env);
+  if (!auth) return json({ error: 'Not authenticated' }, 401);
+
+  if (request.method !== 'POST') {
+    return json({ error: 'Method Not Allowed' }, 405);
+  }
+
+  let body: { promptId?: string; item?: string; checked?: boolean };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'Invalid JSON' }, 400);
+  }
+
+  const { promptId, item, checked } = body;
+  if (!promptId || !item || typeof checked !== 'boolean') {
+    return json({ error: 'promptId, item, and checked are required' }, 400);
+  }
+
+  const allowed = ['reviewedPrompt', 'createdOnSora', 'uploadedClips'];
+  if (!allowed.includes(item)) {
+    return json({ error: 'Invalid checklist item' }, 400);
+  }
+
+  let upload = await getUploadByUserAndPrompt(env.DATA, promptId, auth.userId);
+  if (!upload) {
+    upload = {
+      id: genId(),
+      promptId,
+      userId: auth.userId,
+      clips: [],
+      finalVideoKey: null,
+      status: 'pending',
+      checklist: { reviewedPrompt: false, createdOnSora: false, uploadedClips: false },
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  upload.checklist[item] = checked;
+  await putUploadByUserAndPrompt(env.DATA, upload);
+
+  return json({ checklist: upload.checklist });
 }
 
 export async function handleUploadStatus(request: Request, env: Env): Promise<Response> {

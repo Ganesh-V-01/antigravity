@@ -48,6 +48,7 @@ export async function handlePromptsList(request: Request, env: Env): Promise<Res
         clipCount,
         clipsUploaded,
         status: upload?.status ?? 'pending',
+        checklist: upload?.checklist ?? { reviewedPrompt: false, createdOnSora: false, uploadedClips: false },
         finalVideoUrl: upload?.finalVideoKey
           ? `/api/download/${encodeURIComponent(upload.finalVideoKey)}`
           : null,

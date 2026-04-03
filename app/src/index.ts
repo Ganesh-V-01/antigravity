@@ -3,7 +3,7 @@ import { handleLogin, handleLogout, handleMe, handleAdminSeed } from './routes/a
 import { handleBatchList, handleBatchCreate, handleBatchGet, handleBatchDelete } from './routes/batch';
 import { handleUserList, handleUserCreate, handleUserDelete } from './routes/users';
 import { handlePromptsList, handlePromptGet } from './routes/prompts';
-import { handleUploadClip, handleUploadStatus } from './routes/upload';
+import { handleUploadClip, handleUploadStatus, handleChecklistUpdate } from './routes/upload';
 import { handleAssemblyTrigger, handleAssemblyStatus } from './routes/assembly-worker';
 import { handleDownload, handleDownloadByPrompt } from './routes/download';
 import { handleMedia } from './routes/media';
@@ -57,6 +57,7 @@ export default {
         ['GET', '/api/prompts', (r, e) => handlePromptsList(r, e)],
         ['POST', '/api/upload/clip', (r, e) => handleUploadClip(r, e)],
         ['GET', '/api/upload/status', (r, e) => handleUploadStatus(r, e)],
+        ['POST', '/api/upload/checklist', (r, e) => handleChecklistUpdate(r, e)],
         ['GET', '/api/overview', (r, e) => handleOverview(r, e)],
         ['GET', '/api/assembly/trigger', (r, e) => handleAssemblyTrigger(r, e)],
         ['GET', '/api/assembly/status', (r, e) => handleAssemblyStatus(r, e)],

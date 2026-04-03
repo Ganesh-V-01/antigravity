@@ -60,6 +60,12 @@ async function getPrompt(id) { return api(`/api/prompts/${id}`); }
 // Upload
 async function uploadClip(formData) { return api('/api/upload/clip', { method: 'POST', body: formData }); }
 async function getUploadStatus(promptId) { return api(`/api/upload/status?promptId=${encodeURIComponent(promptId)}`); }
+async function updateChecklist(promptId, item, checked) {
+  return api('/api/upload/checklist', {
+    method: 'POST',
+    body: JSON.stringify({ promptId, item, checked }),
+  });
+}
 
 // Download
 async function getDownloadUrl(promptId) { return api(`/api/download/by-prompt?promptId=${encodeURIComponent(promptId)}`); }

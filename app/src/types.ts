@@ -39,6 +39,12 @@ export interface Upload {
   clips: string[]; // R2 keys
   finalVideoKey: string | null;
   status: 'pending' | 'processing' | 'done' | 'error';
+  checklist: {
+    reviewedPrompt: boolean;
+    createdOnSora: boolean;
+    uploadedClips: boolean;
+    // finalVideoReady is derived from status === 'done'
+  };
   createdAt: string;
 }
 
