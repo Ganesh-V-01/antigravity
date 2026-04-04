@@ -1,12 +1,10 @@
-// User dashboard — redesigned for simplicity
+// User dashboard — simple vertical rows, one tap to copy
 
 let prompts = [];
-let currentUser = null;
-let copiedTimeout = null;
 
 async function init() {
   try {
-    currentUser = await requireAuth();
+    await requireAuth();
   } catch {
     return;
   }
@@ -28,353 +26,270 @@ async function loadPrompts() {
 
     if (countEl) {
       const done = prompts.filter(p => p.status === 'done').length;
-      countEl.textContent = prompts.length > 0
-        ? `${done}/${prompts.length} done`
-        : '';
+      countEl.textContent = prompts.length > 0 ? done + '/' + prompts.length + ' done' : '';
     }
 
     if (prompts.length === 0) {
-      container.innerHTML = `
-        <div style="text-align:center;padding:40px 20px">
-          <div style="font-size:48px;margin-bottom:16px">📋</div>
-          <p style="color:var(--text-muted);font-size:15px">No prompts for today.</p>
-          <p style="color:var(--text-muted);font-size:13px;margin-top:8px">Check back tomorrow or ask your admin.</p>
-        </div>`;
+      container.innerHTML = '<p class="text-muted" style="padding:30px 0;text-align:center">No prompts for today.</p>';
       return;
     }
 
-    // Group by batch
-    const batches = {};
+    container.innerHTML = prompts.map(p => buildRow(p)).join('');
+
     prompts.forEach(p => {
-      if (!batches[p.batchName]) batches[p.batchName] = [];
-      batches[p.batchName].push(p);
-    });
-
-    let html = '';
-    Object.entries(batches).forEach(([batchName, batchPrompts]) => {
-      html += `<div class="batch-group">`;
-      html += `<div class="batch-header">${escapeHtml(batchName)}</div>`;
-      batchPrompts.forEach(p => {
-        html += buildPromptCard(p);
-      });
-      html += `</div>`;
-    });
-
-    container.innerHTML = html;
-
-    // Attach listeners
-    prompts.forEach(p => {
-      setupChecklist(p);
-      setupUploadArea(p);
+      attachRow(p);
       setupPollers(p);
     });
 
   } catch (err) {
-    if (loading) loading.textContent = 'Failed to load. Refresh page.';
+    if (loading) loading.textContent = 'Failed to load. Refresh.';
   }
 }
 
-function buildPromptCard(prompt) {
-  const done = prompt.status === 'done';
-  const processing = prompt.status === 'processing';
-  const ig = prompt.instagram;
+function buildRow(p) {
+  const done = p.status === 'done';
+  const processing = p.status === 'processing';
+  const ig = p.instagram || {};
 
-  const checklistDone = done
-    ? 4
-    : [prompt.checklist?.reviewedPrompt, prompt.checklist?.createdOnSora, prompt.checklist?.uploadedClips]
-        .filter(Boolean).length;
+  return '<div class="row-card" id="card-' + p.id + '">' +
 
-  return `
-    <div class="prompt-card" id="card-${prompt.id}">
-      <div class="prompt-top">
-        <div class="prompt-num">#${prompt.order}</div>
-        <div class="checklist-mini">
-          <span class="cl${prompt.checklist?.reviewedPrompt ? ' on' : ''}" title="Reviewed">1</span>
-          <span class="cl${prompt.checklist?.createdOnSora ? ' on' : ''}" title="SORA done">2</span>
-          <span class="cl${prompt.checklist?.uploadedClips || done ? ' on' : ''}" title="Clips uploaded">3</span>
-          <span class="cl${done ? ' on' : ''}" title="Video ready">4</span>
-        </div>
-        <div class="status-dot ${done ? 'dot-done' : processing ? 'dot-proc' : 'dot-pending'}">
-          ${done ? '✓ Ready' : processing ? '⚙ Processing' : '○ Pending'}
-        </div>
-      </div>
+    // Instagram handle
+    '<div class="row-line">' +
+      '<div class="row-label">Instagram Handle</div>' +
+      '<div class="row-value" id="handle-' + p.id + '">' + esc(ig.handle || '') + '</div>' +
+      '<button class="btn-row-copy" onclick="rowCopy(\'' + p.id + '\',\'handle\')">Copy</button>' +
+    '</div>' +
 
-      ${ig ? `
-      <div class="ig-row">
-        <div class="ig-block">
-          <div class="ig-label">Instagram Handle</div>
-          <div class="ig-value-row">
-            <span class="ig-value" id="handle-${prompt.id}">${escapeHtml(ig.handle || '')}</span>
-            <button class="btn-copy-big" onclick="copyText('${prompt.id}', 'handle')">Copy</button>
-          </div>
-        </div>
-        <div class="ig-block">
-          <div class="ig-label">Caption</div>
-          <div class="ig-value-row">
-            <span class="ig-value" id="caption-${prompt.id}">${escapeHtml(ig.caption || '')}</span>
-            <button class="btn-copy-big" onclick="copyText('${prompt.id}', 'caption')">Copy</button>
-          </div>
-        </div>
-      </div>
-      ` : ''}
+    // Instagram caption
+    '<div class="row-line">' +
+      '<div class="row-label">Instagram Caption</div>' +
+      '<div class="row-value row-value-wide" id="caption-' + p.id + '">' + esc(ig.caption || '') + '</div>' +
+      '<button class="btn-row-copy" onclick="rowCopy(\'' + p.id + '\',\'caption\')">Copy</button>' +
+    '</div>' +
 
-      <div class="prompt-block">
-        <div class="prompt-block-label">Prompt for SORA</div>
-        <div class="prompt-block-text" id="text-${prompt.id}">${escapeHtml(prompt.text)}</div>
-        <button class="btn-copy-big" onclick="copyText('${prompt.id}', 'prompt')">Copy Prompt</button>
-      </div>
+    // SORA prompt
+    '<div class="row-line">' +
+      '<div class="row-label">SORA Prompt</div>' +
+      '<div class="row-value row-value-wide" id="text-' + p.id + '">' + esc(p.text) + '</div>' +
+      '<button class="btn-row-copy" onclick="rowCopy(\'' + p.id + '\',\'prompt\')">Copy</button>' +
+    '</div>' +
 
-      ${prompt.imageUrl ? `
-      <div class="img-block">
-        <div class="img-block-label">Reference Image</div>
-        <div class="img-row">
-          <img src="${prompt.imageUrl}" alt="Reference" class="ref-thumb" loading="lazy">
-          <a href="${prompt.imageUrl}" class="btn-dl-img" download target="_blank">Download Image</a>
-        </div>
-      </div>
-      ` : ''}
+    // Reference image
+    (p.imageUrl ? '<div class="row-line">' +
+      '<div class="row-label">Reference Image</div>' +
+      '<img src="' + p.imageUrl + '" class="row-thumb" alt="ref">' +
+      '<a href="' + p.imageUrl + '" class="btn-row-dl" download target="_blank">Save</a>' +
+    '</div>' : '') +
 
-      ${prompt.audioUrl ? `
-      <div class="audio-block">
-        <div class="audio-block-label">Audio Reference</div>
-        <audio controls src="${prompt.audioUrl}" style="width:100%;margin-top:6px"></audio>
-      </div>
-      ` : ''}
+    // Checklist
+    '<div class="check-section" id="check-' + p.id + '">' +
+      '<label class="check-row">' +
+        '<input type="checkbox" id="ck1-' + p.id + '" onchange="toggleCheck(\'' + p.id + '\',\'reviewedPrompt\',this.checked)" ' + (p.checklist?.reviewedPrompt ? 'checked' : '') + '>' +
+        '<span>Reviewed prompt</span>' +
+      '</label>' +
+      '<label class="check-row">' +
+        '<input type="checkbox" id="ck2-' + p.id + '" onchange="toggleCheck(\'' + p.id + '\',\'createdOnSora\',this.checked)" ' + (p.checklist?.createdOnSora ? 'checked' : '') + '>' +
+        '<span>Created on SORA</span>' +
+      '</label>' +
+      '<label class="check-row">' +
+        '<input type="checkbox" id="ck3-' + p.id + '" onchange="toggleCheck(\'' + p.id + '\',\'uploadedClips\',this.checked)" ' + (p.checklist?.uploadedClips || done ? 'checked' : '') + ' ' + (done ? 'disabled' : '') + '>' +
+        '<span>Uploaded clips</span>' +
+      '</label>' +
+    '</div>' +
 
-      <div class="clips-block">
-        <div class="clips-label">Upload Clips <span class="clips-count">${prompt.clipsUploaded || 0}/${prompt.clipCount}</span></div>
-        <div class="clip-slots" id="slots-${prompt.id}">
-          ${buildClipSlots(prompt)}
-        </div>
-      </div>
+    // Clips
+    '<div class="clips-section">' +
+      '<div class="clips-label">Clips <span class="clips-count">' + (p.clipsUploaded || 0) + '/' + p.clipCount + '</span></div>' +
+      '<div class="clip-btns" id="slots-' + p.id + '">' + buildSlots(p) + '</div>' +
+    '</div>' +
 
-      ${done ? `
-      <div class="done-section">
-        ${ig?.caption ? `<div class="caption-reminder">Caption copied above ✓</div>` : ''}
-        <a href="/api/download/by-prompt?promptId=${encodeURIComponent(prompt.id)}"
-           class="btn-download-big"
-           download>
-          ⬇ Download Final Video
-        </a>
-      </div>
-      ` : processing ? `
-      <div class="processing-block">
-        <div class="spinner"></div>
-        Assembling your video...
-      </div>
-      ` : ''}
-    </div>
-  `;
+    // Done / download
+    (done ? '<a href="/api/download/by-prompt?promptId=' + encodeURIComponent(p.id) + '" class="btn-done" download>&#8595; Download Video</a>' : '') +
+    (processing ? '<div class="proc-text"><span class="spinner"></span> Assembling...</div>' : '') +
+
+  '</div>';
 }
 
-function buildClipSlots(prompt) {
+function buildSlots(p) {
   let html = '';
-  for (let i = 0; i < prompt.clipCount; i++) {
-    const uploaded = (prompt.clipsUploaded || 0) > i;
-    html += `
-      <div class="clip-btn ${uploaded ? 'clip-done' : ''}" id="slot-${prompt.id}-${i}">
-        <span>${uploaded ? '✓' : i + 1}</span>
-        ${!uploaded ? `<input type="file" accept="video/*" id="file-${prompt.id}-${i}" style="display:none" onchange="handleClipSelect('${prompt.id}', ${i}, this)">` : ''}
-      </div>`;
+  for (let i = 0; i < p.clipCount; i++) {
+    const uploaded = (p.clipsUploaded || 0) > i;
+    html += '<div class="slot-btn' + (uploaded ? ' slot-ok' : '') + '" id="slot-' + p.id + '-' + i + '">' +
+      (uploaded ? '&#10003;' : i + 1) +
+      (!uploaded ? '<input type="file" accept="video/*" id="file-' + p.id + '-' + i + '" style="display:none" onchange="doUpload(\'' + p.id + '\',' + i + ',this)">' : '') +
+    '</div>';
   }
   return html;
 }
 
-function setupChecklist(prompt) {
-  // Auto-check first steps when clips exist
-  if ((prompt.clipsUploaded > 0 || prompt.status === 'done') && !prompt.checklist?.reviewedPrompt) {
-    updateChecklistSilent(prompt.id, 'reviewedPrompt', true);
-  }
-  if ((prompt.clipsUploaded > 0 || prompt.status === 'done') && !prompt.checklist?.createdOnSora) {
-    updateChecklistSilent(prompt.id, 'createdOnSora', true);
-  }
-  if (prompt.status === 'done' && !prompt.checklist?.uploadedClips) {
-    updateChecklistSilent(prompt.id, 'uploadedClips', true);
-  }
-}
-
-function setupUploadArea(prompt) {
-  for (let i = 0; i < prompt.clipCount; i++) {
-    const slot = document.getElementById(`slot-${prompt.id}-${i}`);
+function attachRow(p) {
+  for (let i = 0; i < p.clipCount; i++) {
+    const slot = document.getElementById('slot-' + p.id + '-' + i);
     if (!slot) continue;
-
-    const uploaded = (prompt.clipsUploaded || 0) > i;
+    const uploaded = (p.clipsUploaded || 0) > i;
     if (uploaded) continue;
 
-    slot.addEventListener('click', (e) => {
+    slot.addEventListener('click', function(e) {
       if (e.target.tagName === 'INPUT') return;
-      const fi = document.getElementById(`file-${prompt.id}-${i}`);
-      if (fi) fi.click();
+      document.getElementById('file-' + p.id + '-' + i).click();
     });
 
-    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag'); });
-    slot.addEventListener('dragleave', () => slot.classList.remove('drag'));
-    slot.addEventListener('drop', e => {
+    slot.addEventListener('dragover', function(e) { e.preventDefault(); slot.classList.add('slot-drag'); });
+    slot.addEventListener('dragleave', function() { slot.classList.remove('slot-drag'); });
+    slot.addEventListener('drop', function(e) {
       e.preventDefault();
-      slot.classList.remove('drag');
-      const files = e.dataTransfer?.files;
-      if (files?.[0]) {
-        const fi = document.getElementById(`file-${prompt.id}-${i}`);
-        if (fi) { const dt = new DataTransfer(); dt.items.add(files[0]); fi.files = dt.files; handleClipSelect(prompt.id, i, fi); }
+      slot.classList.remove('slot-drag');
+      var f = e.dataTransfer?.files[0];
+      if (f) {
+        var fi = document.getElementById('file-' + p.id + '-' + i);
+        var dt = new DataTransfer();
+        dt.items.add(f);
+        fi.files = dt.files;
+        doUpload(p.id, i, fi);
       }
     });
   }
 }
 
-function setupPollers(prompt) {
-  if (prompt.status === 'pending' && (prompt.clipsUploaded || 0) > 0 && !pendingPollers[prompt.id]) {
-    pollPending(prompt.id);
+function setupPollers(p) {
+  if (p.status === 'pending' && (p.clipsUploaded || 0) > 0 && !pendingMap[p.id]) {
+    pollPending(p.id);
   }
 }
 
-window.copyText = function(promptId, type) {
-  let text = '';
-  if (type === 'handle') text = document.getElementById('handle-' + promptId)?.textContent || '';
-  else if (type === 'caption') text = document.getElementById('caption-' + promptId)?.textContent || '';
-  else if (type === 'prompt') text = document.getElementById('text-' + promptId)?.textContent || '';
+window.rowCopy = function(id, type) {
+  var text = '';
+  if (type === 'handle') text = document.getElementById('handle-' + id)?.textContent || '';
+  else if (type === 'caption') text = document.getElementById('caption-' + id)?.textContent || '';
+  else if (type === 'prompt') text = document.getElementById('text-' + id)?.textContent || '';
 
-  navigator.clipboard?.writeText(text).catch(() => {
-    const ta = document.createElement('textarea');
+  navigator.clipboard?.writeText(text).catch(function() {
+    var ta = document.createElement('textarea');
     ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
     document.body.appendChild(ta); ta.select();
     document.execCommand('copy'); document.body.removeChild(ta);
   });
 
-  // Show copied feedback on all copy buttons
-  const btns = document.querySelectorAll(`[onclick="copyText('${promptId}', '${type}')"]`);
-  btns.forEach(b => {
-    const orig = b.textContent;
+  // Button feedback
+  var btns = document.querySelectorAll('[onclick="rowCopy(\'' + id + '\',\'' + type + '\')"]');
+  btns.forEach(function(b) {
+    var orig = b.textContent;
     b.textContent = 'Copied!';
-    b.classList.add('copied');
-    setTimeout(() => { b.textContent = orig; b.classList.remove('copied'); }, 1500);
+    b.classList.add('btn-row-copy-done');
+    setTimeout(function() { b.textContent = orig; b.classList.remove('btn-row-copy-done'); }, 1500);
   });
 };
 
-async function updateChecklistSilent(promptId, item, checked) {
-  try {
-    await updateChecklist(promptId, item, checked);
-    const p = prompts.find(p => p && p.id === promptId);
-    if (p && p.checklist) p.checklist[item] = checked;
-  } catch {}
-}
+window.toggleCheck = function(id, item, checked) {
+  updateChecklist(id, item, checked).then(function(res) {
+    var p = prompts.find(function(x) { return x && x.id === id; });
+    if (p && p.checklist) p.checklist = res.checklist;
+  }).catch(function() {});
+};
 
-window.handleClipSelect = async function(promptId, clipIndex, input) {
-  const file = input.files[0];
+window.doUpload = async function(id, idx, input) {
+  var file = input.files[0];
   if (!file) return;
 
-  const slot = document.getElementById(`slot-${promptId}-${clipIndex}`);
-  if (!slot) return;
+  var slot = document.getElementById('slot-' + id + '-' + idx);
+  slot.innerHTML = '...';
+  slot.classList.add('slot-up');
 
-  slot.innerHTML = `<span>...</span>`;
-  slot.classList.add('clip-uploading');
-
-  const formData = new FormData();
-  formData.append('promptId', promptId);
-  formData.append('clipIndex', String(clipIndex));
-  formData.append('clip', file);
+  var fd = new FormData();
+  fd.append('promptId', id);
+  fd.append('clipIndex', String(idx));
+  fd.append('clip', file);
 
   try {
-    const res = await uploadClip(formData);
-    updatePromptState(promptId, res);
-    // Auto-check steps
-    const p = prompts.find(p => p && p.id === promptId);
+    var res = await uploadClip(fd);
+    var p = prompts.find(function(x) { return x && x.id === id; });
     if (p) {
-      if (!p.checklist?.reviewedPrompt) updateChecklistSilent(promptId, 'reviewedPrompt', true);
-      if (!p.checklist?.createdOnSora) updateChecklistSilent(promptId, 'createdOnSora', true);
-      if (!p.checklist?.uploadedClips) updateChecklistSilent(promptId, 'uploadedClips', true);
+      p.clipsUploaded = res.clipsUploaded;
+      p.status = res.status;
+    }
+
+    if (res.status === 'done') {
+      document.getElementById('card-' + id).outerHTML = buildRow(p);
+      attachRow(p);
+      setupPollers(p);
+    } else {
+      if (slot) {
+        slot.classList.remove('slot-up');
+        slot.classList.add('slot-ok');
+        slot.innerHTML = '&#10003;';
+      }
+      var count = document.querySelector('#card-' + id + ' .clips-count');
+      if (count) count.textContent = res.clipsUploaded + '/' + res.clipCount;
+
+      if (res.status === 'processing') {
+        document.getElementById('card-' + id).outerHTML = buildRow(p);
+        attachRow(p);
+        setupPollers(p);
+      }
     }
   } catch (err) {
-    slot.classList.remove('clip-uploading');
-    slot.innerHTML = `<span>✗</span><input type="file" accept="video/*" id="file-${promptId}-${clipIndex}" style="display:none" onchange="handleClipSelect('${promptId}', ${clipIndex}, this)">`;
+    if (slot) { slot.classList.remove('slot-up'); slot.innerHTML = idx + 1; }
     alert('Upload failed: ' + err.message);
   }
 };
 
-function updatePromptState(promptId, res) {
-  const p = prompts.find(p => p && p.id === promptId);
-  if (!p) return;
+var pendingMap = {};
+var pollMap = {};
 
-  p.clipsUploaded = res.clipsUploaded;
-  p.status = res.status;
-
-  const card = document.getElementById('card-' + promptId);
-  if (!card) return;
-
-  if (res.status === 'done') {
-    card.outerHTML = buildPromptCard(p);
-    setupChecklist(p);
-    setupUploadArea(p);
-    setupPollers(p);
-    return;
-  }
-
-  if (res.status === 'processing') {
-    const badge = card.querySelector('.status-dot');
-    if (badge) { badge.className = 'status-dot dot-proc'; badge.textContent = '⚙ Processing'; }
-    const clipsBlock = card.querySelector('.clips-block');
-    if (clipsBlock && !clipsBlock.querySelector('.processing-inline')) {
-      const div = document.createElement('div');
-      div.className = 'processing-inline';
-      div.innerHTML = '<div class="spinner"></div> Assembling...';
-      clipsBlock.appendChild(div);
-    }
-    pollAssembly(promptId);
-    return;
-  }
-
-  // Update individual slot
-  const slot = document.getElementById(`slot-${promptId}-${res.clipIndex}`);
-  if (slot) {
-    slot.classList.remove('clip-uploading');
-    slot.classList.add('clip-done');
-    slot.innerHTML = `<span>✓</span>`;
-  }
-
-  // Update count
-  const count = card.querySelector('.clips-count');
-  if (count) count.textContent = `${res.clipsUploaded}/${res.clipCount}`;
-}
-
-let pendingPollers = {};
-let pollTimers = {};
-
-async function pollPending(promptId) {
-  if (pendingPollers[promptId]) return;
-  pendingPollers[promptId] = true;
-  async function check() {
-    try {
-      const status = await getUploadStatus(promptId);
-      if (status.status === 'processing') {
-        updatePromptState(promptId, { ...status, clipIndex: 0 });
-        delete pendingPollers[promptId];
-        return;
+async function pollPending(id) {
+  if (pendingMap[id]) return;
+  pendingMap[id] = true;
+  (function loop() {
+    getUploadStatus(id).then(function(s) {
+      if (s.status === 'processing' || s.status === 'done') {
+        var p = prompts.find(function(x) { return x && x.id === id; });
+        if (p) { p.status = s.status; p.clipsUploaded = s.clipsUploaded; }
+        document.getElementById('card-' + id).outerHTML = buildRow(p);
+        attachRow(id, p);
+        setupPollers(p);
+        if (s.status === 'processing') pollAssembly(id);
+        delete pendingMap[id];
+      } else {
+        setTimeout(loop, 10000);
       }
-      if (status.status === 'done') { loadPrompts(); delete pendingPollers[promptId]; return; }
-      setTimeout(check, 10000);
-    } catch { setTimeout(check, 15000); }
-  }
-  setTimeout(check, 10000);
+    }).catch(function() { setTimeout(loop, 15000); });
+  })();
 }
 
-async function pollAssembly(promptId) {
-  if (pollTimers[promptId]) return;
-  pollTimers[promptId] = true;
-  async function check() {
-    try {
-      const status = await getAssemblyStatus(promptId);
-      if (status.status === 'done') { loadPrompts(); delete pollTimers[promptId]; return; }
-      if (status.status === 'error') { delete pollTimers[promptId]; return; }
-      setTimeout(check, 8000);
-    } catch { setTimeout(check, 10000); }
-  }
-  setTimeout(check, 5000);
+async function pollAssembly(id) {
+  if (pollMap[id]) return;
+  pollMap[id] = true;
+  (function loop() {
+    getAssemblyStatus(id).then(function(s) {
+      if (s.status === 'done' || s.status === 'error') {
+        delete pollMap[id];
+        loadPrompts();
+      } else {
+        setTimeout(loop, 8000);
+      }
+    }).catch(function() { setTimeout(loop, 10000); });
+  })();
 }
 
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+function attachRow(id, p) {
+  p = p || prompts.find(function(x) { return x && x.id === id; });
+  if (!p) return;
+  for (var i = 0; i < p.clipCount; i++) {
+    var slot = document.getElementById('slot-' + id + '-' + i);
+    if (!slot || slot.classList.contains('slot-ok')) continue;
+    (function(idx, slotEl) {
+      slotEl.addEventListener('click', function(e) {
+        if (e.target.tagName === 'INPUT') return;
+        document.getElementById('file-' + id + '-' + idx).click();
+      });
+    })(i, slot);
+  }
+}
+
+function esc(s) {
+  var d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
 }
 
 init();
