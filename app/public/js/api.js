@@ -47,7 +47,6 @@ async function getBatches() { return api('/api/batch'); }
 async function getBatch(id) { return api(`/api/batch/${id}`); }
 async function createBatch(formData) { return api('/api/batch', { method: 'POST', body: formData }); }
 async function deleteBatch(id) { return api(`/api/batch/${id}`, { method: 'DELETE' }); }
-async function getBatch(id) { return api(`/api/batch/${id}`); }
 
 // Users
 async function getUsers() { return api('/api/users'); }
@@ -55,7 +54,18 @@ async function createUser(data) { return api('/api/users', { method: 'POST', bod
 async function deleteUser(id) { return api(`/api/users/${id}`, { method: 'DELETE' }); }
 async function resetUserPassword(id) { return api(`/api/users/${id}/reset-password`, { method: 'POST' }); }
 
-// Prompts
+// Admin prompts (all prompts across all batches)
+async function getAdminPrompts(batchId) {
+  return api('/api/admin/prompts' + (batchId ? '?batchId=' + batchId : ''));
+}
+async function updateAdminPrompt(id, formData) {
+  return api('/api/admin/prompts/' + id, { method: 'POST', body: formData });
+}
+async function deleteAdminPrompt(id) {
+  return api('/api/admin/prompts/' + id, { method: 'DELETE' });
+}
+
+// Prompts (user-side)
 async function getPrompts(today) { return api('/api/prompts' + (today ? '?today=' + today : '')); }
 async function getPrompt(id) { return api(`/api/prompts/${id}`); }
 

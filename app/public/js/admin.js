@@ -43,6 +43,7 @@ async function init() {
       batchForm.reset();
       document.getElementById('batchName').value = 'Day ' + (batches.length + 1) + ' — ';
       await Promise.all([loadUsers(), loadBatches()]);
+      loadBatchEditor();
     } catch (err) {
       batchStatus.textContent = err.message;
       batchStatus.className = 'status error';
@@ -88,6 +89,7 @@ async function init() {
       jsonStatus.hidden = false;
       jsonForm.reset();
       await Promise.all([loadUsers(), loadBatches()]);
+      loadBatchEditor();
     } catch (err) {
       jsonStatus.textContent = err.message || 'Upload failed';
       jsonStatus.className = 'status error';
@@ -99,6 +101,7 @@ async function init() {
   });
 
   await Promise.all([loadUsers(), loadBatches()]);
+  loadBatchEditor();
 }
 
 async function loadOverview() {
@@ -215,9 +218,189 @@ window.resetPassword = function(id, email) {
   }).catch(function(err) { alert('Error: ' + err.message); });
 };
 
+// ── Batch Editor ───────────────────────────────────────────────────────
+var allBatchData = [];
+
+function loadBatchEditor() {
+  var container = document.getElementById('batchEditor');
+  container.innerHTML = '<p class="text-muted">Loading...</p>';
+
+  getAdminPrompts().then(function(res) {
+    allBatchData = res.batches || [];
+    renderBatchEditor(container);
+  }).catch(function(err) {
+    container.innerHTML = '<p class="text-muted" style="color:var(--danger)">Failed to load: ' + escHtml(err.message) + '</p>';
+  });
+}
+
+function renderBatchEditor(container) {
+  if (allBatchData.length === 0) {
+    container.innerHTML = '<p class="text-muted">No batches yet.</p>';
+    return;
+  }
+
+  var html = '';
+  allBatchData.forEach(function(group) {
+    var b = group.batch;
+    var ps = group.prompts || [];
+    html += '<div class="be-batch">';
+    html += '<div class="be-batch-header" onclick="toggleBatch(\'' + b.id + '\')">';
+    html += '<div>';
+    html += '<div class="be-batch-name">' + escHtml(b.name) + '</div>';
+    html += '<div class="be-batch-meta">' + b.releaseDate + ' &middot; ' + ps.length + ' prompts &middot; ' + b.clipCount + ' clips</div>';
+    html += '</div>';
+    html += '<div class="be-expand" id="exp-' + b.id + '">&#9660;</div>';
+    html += '</div>';
+
+    html += '<div class="be-batch-body" id="body-' + b.id + '" style="display:none">';
+    html += '<div class="be-prompt-list">';
+
+    ps.forEach(function(p) {
+      html += buildPromptEditCard(p);
+    });
+
+    html += '</div></div></div>';
+  });
+
+  container.innerHTML = html;
+}
+
+function buildPromptEditCard(p) {
+  var imgThumb = p.imageUrl ? '<img src="' + p.imageUrl + '" class="be-thumb" alt="img">' : '<span class="be-no-img">No image</span>';
+  var imgBtn = p.imageUrl ? 'Change Image' : 'Upload Image';
+  var ig = p.instagram || {};
+  var audioEl = p.audioUrl ? '<audio controls src="' + p.audioUrl + '" style="width:100%;height:36px;margin-top:6px"></audio>' : '<span class="be-no-audio">No audio</span>';
+
+  return '<div class="be-prompt-card" id="be-p-' + p.id + '">' +
+    '<div class="be-p-header">' +
+      '<div class="be-p-num">#' + p.order + '</div>' +
+      '<div class="be-p-email">' + escHtml(p.userEmail || p.userId) + '</div>' +
+      '<button class="be-btn-danger" onclick="delPrompt(\'' + p.id + '\')">Delete</button>' +
+    '</div>' +
+
+    '<div class="be-field">' +
+      '<label>SORA Prompt</label>' +
+      '<textarea class="be-ta" id="tx-' + p.id + '">' + escHtml(p.text) + '</textarea>' +
+    '</div>' +
+
+    '<div class="be-row">' +
+      '<div class="be-field">' +
+        '<label>Instagram Handle</label>' +
+        '<input type="text" class="be-input" id="hk-' + p.id + '" value="' + escHtml(ig.handle || '') + '">' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="be-field">' +
+      '<label>Instagram Caption</label>' +
+      '<textarea class="be-ta" id="cp-' + p.id + '">' + escHtml(ig.caption || '') + '</textarea>' +
+    '</div>' +
+
+    '<div class="be-row">' +
+      '<div class="be-field">' +
+        '<label>Reference Image</label>' +
+        '<div class="be-img-row">' + imgThumb + '</div>' +
+        '<input type="file" accept="image/*" id="img-' + p.id + '" style="display:none" onchange="previewImg(this)">' +
+        '<button class="be-btn-secondary" onclick="document.getElementById(\'img-' + p.id + '\').click()">' + imgBtn + '</button>' +
+        '<div id="img-preview-' + p.id + '"></div>' +
+      '</div>' +
+      '<div class="be-field">' +
+        '<label>Audio</label>' +
+        audioEl +
+        '<input type="file" accept="audio/*" id="aud-' + p.id + '" style="display:none" onchange="showAudioName(this)">' +
+        '<button class="be-btn-secondary" style="margin-top:6px" onclick="document.getElementById(\'aud-' + p.id + '\').click()">Upload Audio</button>' +
+        '<div id="aud-name-' + p.id + '" style="font-size:11px;color:var(--text-muted);margin-top:4px"></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="be-field">' +
+      '<label>Clips per User: ' + p.clipCount + '</label>' +
+      '<div style="font-size:12px;color:var(--text-muted)">Change this in batch settings</div>' +
+    '</div>' +
+
+    '<button class="be-btn-save" id="sv-' + p.id + '" onclick="savePrompt(\'' + p.id + '\')">Save Changes</button>' +
+    '<div class="be-save-msg" id="msg-' + p.id + '"></div>' +
+  '</div>';
+}
+
+window.toggleBatch = function(batchId) {
+  var body = document.getElementById('body-' + batchId);
+  var arrow = document.getElementById('exp-' + batchId);
+  if (body.style.display === 'none') {
+    body.style.display = 'block';
+    arrow.innerHTML = '&#9650;';
+  } else {
+    body.style.display = 'none';
+    arrow.innerHTML = '&#9660;';
+  }
+};
+
+window.previewImg = function(input) {
+  if (!input.files[0]) return;
+  var id = input.id.replace('img-', '');
+  var preview = document.getElementById('img-preview-' + id);
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    preview.innerHTML = '<img src="' + e.target.result + '" class="be-thumb" style="margin-top:6px">';
+  };
+  reader.readAsDataURL(input.files[0]);
+};
+
+window.showAudioName = function(input) {
+  if (!input.files[0]) return;
+  var id = input.id.replace('aud-', '');
+  var el = document.getElementById('aud-name-' + id);
+  el.textContent = 'Selected: ' + input.files[0].name;
+};
+
+window.savePrompt = async function(id) {
+  var btn = document.getElementById('sv-' + id);
+  var msg = document.getElementById('msg-' + id);
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  msg.textContent = '';
+
+  var fd = new FormData();
+  fd.append('text', document.getElementById('tx-' + id).value);
+  fd.append('handle', document.getElementById('hk-' + id).value);
+  fd.append('caption', document.getElementById('cp-' + id).value);
+
+  var imgFile = document.getElementById('img-' + id).files[0];
+  if (imgFile) fd.append('image', imgFile);
+  var audFile = document.getElementById('aud-' + id).files[0];
+  if (audFile) fd.append('audio', audFile);
+
+  try {
+    var res = await updateAdminPrompt(id, fd);
+    msg.textContent = 'Saved!';
+    msg.className = 'be-save-msg be-msg-ok';
+    // Update thumbnail if image was uploaded
+    if (res.prompt && res.prompt.imageUrl) {
+      var card = document.getElementById('be-p-' + id);
+      var thumbContainer = card.querySelector('.be-img-row');
+      thumbContainer.innerHTML = '<img src="' + res.prompt.imageUrl + '" class="be-thumb" alt="img">';
+      document.getElementById('img-preview-' + id).innerHTML = '';
+    }
+  } catch (err) {
+    msg.textContent = 'Error: ' + err.message;
+    msg.className = 'be-save-msg be-msg-err';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Changes';
+    setTimeout(function() { msg.textContent = ''; }, 3000);
+  }
+};
+
+window.delPrompt = function(id) {
+  if (!confirm('Delete this prompt? This cannot be undone.')) return;
+  deleteAdminPrompt(id).then(function() {
+    var el = document.getElementById('be-p-' + id);
+    if (el) el.remove();
+  }).catch(function(err) { alert('Error: ' + err.message); });
+};
+
 window.removeBatch = function(id, name) {
   if (!confirm('Delete batch "' + name + '" and all its prompts?')) return;
-  deleteBatch(id).then(function() { loadBatches(); }).catch(function(err) { alert('Error: ' + err.message); });
+  deleteBatch(id).then(function() { loadBatches(); loadBatchEditor(); }).catch(function(err) { alert('Error: ' + err.message); });
 };
 
 function loadPreviewUsers() {

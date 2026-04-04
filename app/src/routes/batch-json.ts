@@ -1,6 +1,7 @@
 import type { Env } from '../types';
 import { requireAdmin, json } from '../lib/auth';
 import { putBatch, putPrompt, getUserByEmail, putUser, listBatches } from '../lib/kv';
+import { uploadToR2, buildR2Key } from '../lib/r2';
 
 function genId(): string {
   const arr = new Uint8Array(16);
@@ -25,6 +26,8 @@ interface JsonPrompt {
   username: string;
   instagram: string;
   text: string;
+  image?: string; // base64 encoded image
+  imageName?: string;
 }
 
 interface JsonPost {

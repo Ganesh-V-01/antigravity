@@ -4,6 +4,7 @@ import { handleBatchList, handleBatchCreate, handleBatchGet, handleBatchDelete }
 import { handleBatchUploadJson } from './routes/batch-json';
 import { handleUserList, handleUserCreate, handleUserDelete, handleUserResetPassword } from './routes/users';
 import { handlePromptsList, handlePromptGet } from './routes/prompts';
+import { handlePromptGet as handleAdminPromptGet, handlePromptUpdate, handlePromptDelete, handleAdminPrompts } from './routes/prompt-edit';
 import { handleUploadClip, handleUploadStatus, handleChecklistUpdate } from './routes/upload';
 import { handleAssemblyTrigger, handleAssemblyStatus } from './routes/assembly-worker';
 import { handleDownload, handleDownloadByPrompt } from './routes/download';
@@ -58,6 +59,10 @@ export default {
         ['GET', '/api/users', (r, e) => handleUserList(r, e)],
         ['POST', '/api/users', (r, e) => handleUserCreate(r, e)],
         ['GET', '/api/prompts', (r, e) => handlePromptsList(r, e)],
+        ["GET", "/api/admin/prompts", (r, e) => handleAdminPrompts(r, e)],
+        ["GET", "/api/admin/prompts/:id", (r, e, p) => handleAdminPromptGet(r, e, { id: p.id })],
+        ["POST", "/api/admin/prompts/:id", (r, e, p) => handlePromptUpdate(r, e, { id: p.id })],
+        ["DELETE", "/api/admin/prompts/:id", (r, e, p) => handlePromptDelete(r, e, { id: p.id })],
         ['POST', '/api/upload/clip', (r, e) => handleUploadClip(r, e)],
         ['GET', '/api/upload/status', (r, e) => handleUploadStatus(r, e)],
         ['POST', '/api/upload/checklist', (r, e) => handleChecklistUpdate(r, e)],
