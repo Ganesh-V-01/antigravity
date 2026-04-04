@@ -75,6 +75,25 @@
         <h2 class="card-title">Batches <span id="batchCount" class="text-muted"></span></h2>
         <div id="batchList"><p class="text-muted">Loading...</p></div>
       </section>
+
+      <section class="card">
+        <h2 class="card-title">User Preview</h2>
+        <p class="text-muted" style="margin-bottom:12px;font-size:13px;">See exactly what users will see on any date. Preview before release.</p>
+        <div class="preview-controls">
+          <div class="field" style="flex:1">
+            <label for="previewDate">Preview Date</label>
+            <input type="date" id="previewDate" style="min-height:44px">
+          </div>
+          <div class="field" style="flex:1">
+            <label for="previewUser">As User</label>
+            <select id="previewUser" style="min-height:44px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:14px;width:100%">
+              <option value="">All Users</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary" id="previewBtn" style="align-self:flex-end;min-height:44px">Preview</button>
+        </div>
+        <div id="previewResults"><p class="text-muted" style="margin-top:12px">Select a date and click Preview.</p></div>
+      </section>
     </main>
   </div>
   <script src="/js/api.js"></script>

@@ -220,6 +220,67 @@ window.removeBatch = function(id, name) {
   deleteBatch(id).then(function() { loadBatches(); }).catch(function(err) { alert('Error: ' + err.message); });
 };
 
+function loadPreviewUsers() {
+  getUsers().then(function(res) {
+    var select = document.getElementById('previewUser');
+    if (!select) return;
+    res.users.forEach(function(u) {
+      var opt = document.createElement('option');
+      opt.value = u.id;
+      opt.textContent = u.email;
+      select.appendChild(opt);
+    });
+  });
+}
+
+async function loadPreview() {
+  var date = document.getElementById('previewDate').value;
+  var userId = document.getElementById('previewUser').value;
+  var container = document.getElementById('previewResults');
+
+  if (!date) {
+    container.innerHTML = '<p class="text-muted" style="margin-top:12px">Select a date to preview.</p>';
+    return;
+  }
+
+  container.innerHTML = '<p class="text-muted" style="margin-top:12px">Loading...</p>';
+
+  var url = '/api/admin/preview?date=' + date;
+  if (userId) url += '&userId=' + encodeURIComponent(userId);
+
+  try {
+    var res = await api(url);
+    if (res.prompts.length === 0) {
+      container.innerHTML = '<p class="text-muted" style="margin-top:12px">No prompts for ' + date + '</p>';
+      return;
+    }
+    var html = '<div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">';
+    var currentBatch = '';
+    res.prompts.forEach(function(p) {
+      if (p.batchName !== currentBatch) {
+        html += '<div style="font-size:13px;font-weight:700;color:var(--accent);padding-top:8px">' + escapeHtml(p.batchName) + ' — ' + p.userEmail + '</div>';
+        currentBatch = p.batchName;
+      }
+      html += '<div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:13px">';
+      html += '<div style="color:var(--text-muted);margin-bottom:4px">#' + p.order + ' · ' + (p.instagram && p.instagram.handle ? escapeHtml(p.instagram.handle) : '') + '</div>';
+      html += '<div style="margin-bottom:6px;white-space:pre-wrap;word-break:break-word">' + escapeHtml(p.text) + '</div>';
+      if (p.instagram && p.instagram.caption) {
+        html += '<div style="color:#f06432;font-size:12px">Caption: ' + escapeHtml(p.instagram.caption) + '</div>';
+      }
+      html += '</div>';
+    });
+    html += '</div>';
+    container.innerHTML = '<p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">' + res.totalPrompts + ' prompt(s) on ' + date + '</p>' + html;
+  } catch (err) {
+    container.innerHTML = '<p class="text-muted" style="margin-top:12px;color:var(--danger)">Error: ' + escapeHtml(err.message) + '</p>';
+  }
+}
+
+// Init preview
+document.getElementById('previewBtn').addEventListener('click', loadPreview);
+document.getElementById('previewDate').valueAsDate = new Date();
+loadPreviewUsers();
+
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;

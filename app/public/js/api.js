@@ -44,6 +44,7 @@ async function seedAdmin(secret) {
 
 // Batches
 async function getBatches() { return api('/api/batch'); }
+async function getBatch(id) { return api(`/api/batch/${id}`); }
 async function createBatch(formData) { return api('/api/batch', { method: 'POST', body: formData }); }
 async function deleteBatch(id) { return api(`/api/batch/${id}`, { method: 'DELETE' }); }
 async function getBatch(id) { return api(`/api/batch/${id}`); }

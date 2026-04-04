@@ -9,6 +9,7 @@ import { handleAssemblyTrigger, handleAssemblyStatus } from './routes/assembly-w
 import { handleDownload, handleDownloadByPrompt } from './routes/download';
 import { handleMedia } from './routes/media';
 import { handleOverview } from './routes/overview';
+import { handleAdminPreview } from './routes/admin-preview';
 
 const encoder = new TextEncoder();
 
@@ -61,6 +62,7 @@ export default {
         ['GET', '/api/upload/status', (r, e) => handleUploadStatus(r, e)],
         ['POST', '/api/upload/checklist', (r, e) => handleChecklistUpdate(r, e)],
         ['GET', '/api/overview', (r, e) => handleOverview(r, e)],
+        ['GET', '/api/admin/preview', (r, e) => handleAdminPreview(r, e)],
         ['GET', '/api/assembly/trigger', (r, e) => handleAssemblyTrigger(r, e)],
         ['GET', '/api/assembly/status', (r, e) => handleAssemblyStatus(r, e)],
         ['GET', '/api/download/by-prompt', (r, e) => handleDownloadByPrompt(r, e)],
