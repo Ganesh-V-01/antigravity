@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusPe AI Chat | Ganesh V</title>
+    <!-- Google Fonts: Inter and Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Mobile Sidebar Overlay -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="chat-sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="btn btn-new-chat w-100 d-flex align-items-center justify-content-center gap-2" id="newChatBtn">
+                    <i class="fa-solid fa-plus"></i> New Chat
+                </button>
+            </div>
+            
+            <div class="chat-history custom-scroll">
+                <h6 class="history-title">Previous 7 Days</h6>
+                <ul class="history-list list-unstyled" id="historyList">
+                    <li class="history-item"><i class="fa-regular fa-message"></i> CSS Grid responsive layout</li>
+                    <li class="history-item"><i class="fa-regular fa-message"></i> JavaScript async/await explained</li>
+                    <li class="history-item"><i class="fa-regular fa-message"></i> Bootstrap 5 components</li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar user-avatar">GV</div>
+                    <div class="user-info">
+                        <span class="user-name">Ganesh V</span>
+                        <span class="user-role">Intern</span>
+                    </div>
+                    <button class="btn theme-toggle ms-auto" id="themeToggleBtn" title="Toggle Theme">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-main">
+            <!-- Mobile Header -->
+            <header class="mobile-header d-md-none d-flex align-items-center p-3">
+                <button class="btn btn-icon" id="mobileMenuBtn">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <h5 class="mb-0 mx-auto header-title">CampusPe AI</h5>
+            </header>
+
+            <!-- Chat Container -->
+            <section class="chat-display custom-scroll" id="chatDisplay">
+                
+                <!-- Welcome Screen -->
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-icon">
+                        <div class="glow-orb"></div>
+                        <i class="fa-solid fa-sparkles"></i>
+                    </div>
+                    <h1 class="welcome-title">How can I help you today?</h1>
+                    
+                    <div class="suggestion-grid mt-5">
+                        <div class="suggestion-card" data-prompt="Explain CSS variables clearly">
+                            <div class="card-icon custom-gradient-1"><i class="fa-brands fa-css3-alt"></i></div>
+                            <div class="card-content">
+                                <h6>Explain CSS variables</h6>
+                                <p>Learn how to use custom properties</p>
+                            </div>
+                        </div>
+                        <div class="suggestion-card" data-prompt="Provide a JavaScript template">
+                            <div class="card-icon custom-gradient-2"><i class="fa-brands fa-js"></i></div>
+                            <div class="card-content">
+                                <h6>JavaScript Logic</h6>
+                                <p>Give me a template for API fetching</p>
+                            </div>
+                        </div>
+                        <div class="suggestion-card" data-prompt="Help me debug my code">
+                            <div class="card-icon custom-gradient-3"><i class="fa-solid fa-bug"></i></div>
+                            <div class="card-content">
+                                <h6>Debug my code</h6>
+                                <p>Find why my variables are undefined</p>
+                            </div>
+                        </div>
+                        <div class="suggestion-card" data-prompt="Explain the theory of relativity">
+                            <div class="card-icon custom-gradient-4"><i class="fa-solid fa-atom"></i></div>
+                            <div class="card-content">
+                                <h6>Explain the theory</h6>
+                                <p>Understand concepts in simple terms</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages Container -->
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Messages will be appended here -->
+                </div>
+                
+                <!-- Typing Indicator (Hidden by default) -->
+                <div class="message-wrapper ai-message typing-indicator-wrapper d-none" id="typingIndicator">
+                    <div class="avatar ai-avatar"><i class="fa-solid fa-brain"></i></div>
+                    <div class="message-content">
+                        <div class="typing-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Input Area -->
+            <footer class="chat-input-area">
+                <div class="input-container glass-panel">
+                    <button class="btn btn-icon btn-attach" id="attachBtn" title="Attach File">
+                        <i class="fa-solid fa-paperclip"></i>
+                    </button>
+                    <textarea 
+                        id="chatInput" 
+                        class="chat-textarea" 
+                        placeholder="Message CampusPe AI..." 
+                        rows="1" 
+                    ></textarea>
+                    <button class="btn btn-icon btn-send" id="sendBtn" disabled title="Send Message">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="input-footer-text">
+                    CampusPe AI can make mistakes. Consider verifying important information.
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- jQuery and Bootstrap JS -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Include Markdown library logic eventually if wanted to render markdown, but string replacement works for basic tags for now -->
+    
+    <!-- Custom script -->
+    <script src="js/chat.js"></script>
+</body>
+</html>
